@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DXCC Master - Ultimate Edition</title>
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --text: #e5e5e5;
+            --primary: #FF4F00; /* Contest Orange */
+            --success: #00ff9d;
+            --error: #ff3333;
+            --card-bg: #161616;
+            --hover: #222222;
+            --font-main: 'JetBrains Mono', 'Fira Code', monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: var(--font-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            text-align: center;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            letter-spacing: -2px;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+            text-transform: uppercase;
+        }
+        
+        h1 span { color: var(--primary); }
+
+        .subtitle {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+            font-family: sans-serif;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 800px;
+            display: none;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #888;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .progress-wrapper {
+            width: 100%;
+            height: 4px;
+            background: #222;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        .callsign-display {
+            font-size: 4.5rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            padding: 50px 20px;
+            background: var(--card-bg);
+            border: 1px solid #333;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+            margin-bottom: 20px;
+            word-break: break-all;
+            line-height: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .callsign-display::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255, 255, 255, 0.03) 3px);
+            pointer-events: none;
+        }
+
+        .callsign-rank {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 0.8rem;
+            color: #444;
+            font-weight: normal;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .options-grid { grid-template-columns: 1fr; }
+            .callsign-display { font-size: 3rem; }
+        }
+
+        button {
+            background: var(--card-bg);
+            border: 1px solid #333;
+            color: #ccc;
+            padding: 25px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            font-family: sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        button:hover {
+            background: var(--hover);
+            border-color: #666;
+            color: #fff;
+        }
+
+        button.correct {
+            background: var(--success) !important;
+            border-color: var(--success) !important;
+            color: #000 !important;
+            font-weight: bold;
+        }
+
+        button.wrong {
+            background: var(--error) !important;
+            border-color: var(--error) !important;
+            opacity: 0.4;
+            color: #fff !important;
+        }
+
+        #start-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            max-width: 500px;
+            border: 1px solid #333;
+            padding: 40px;
+            background: var(--card-bg);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: black;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            width: 100%;
+            text-transform: uppercase;
+            font-family: var(--font-main);
+            cursor: pointer;
+        }
+        .btn-primary:hover { background: #ff6a2b; box-shadow: 0 0 15px var(--primary); }
+
+        #result-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .score-display { font-size: 4rem; font-weight: 900; color: var(--text); margin-bottom: 10px; }
+        
+        .history-container {
+            width: 100%;
+            max-height: 300px;
+            overflow-y: auto;
+            background: #111;
+            border: 1px solid #333;
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            text-align: left;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #222;
+            font-size: 0.8rem;
+        }
+        .history-item:last-child { border-bottom: none; }
+
+        .h-call { font-weight: bold; width: 25%; color: #fff; }
+        .h-info { width: 75%; text-align: right; font-family: sans-serif; font-size: 0.75rem; }
+        
+        .item-ok .h-call { color: var(--success); }
+        .item-bad .h-call { color: var(--error); }
+        .h-correct-val { color: var(--success); font-weight: bold; }
+        .h-wrong-val { text-decoration: line-through; color: #666; margin-right: 5px; }
+        .h-rank { color: #444; font-size: 0.7rem; margin-right: 8px; }
+
+        .source-credit { margin-top: 50px; font-size: 0.7rem; color: #444; }
+        .source-credit a { color: #666; }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            25% { transform: translate(-3px, 0px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            75% { transform: translate(3px, 1px) rotate(-1deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        .shake { animation: shake 0.5s; }
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+    <div id="start-screen" class="fade-in">
+        <h1>DXCC <span>MASTER</span></h1>
+        <p class="subtitle">FULL DATABASE OF 340 ENTITIES</p>
+        <p style="color: #aaa; font-size: 0.9rem; line-height: 1.6; margin-bottom: 20px; text-align: left;">
+            > Database: 340/340 DXCC<br>
+            > Logic: Smart Distractors (Similar Prefixes)<br>
+            > Difficulty: Adaptive & Deceptive<br><br>
+            Can you recognize every entity?
+        </p>
+        <button class="btn-primary" onclick="startGame()">START (SPACE)</button>
+    </div>
+
+    <div id="game-container">
+        <div class="stats-bar">
+            <span id="level-text">LVL 1</span>
+            <span id="score-text">SCORE: 0</span>
+        </div>
+        <div class="progress-wrapper">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+
+        <div class="callsign-display" id="callsign-display">
+            <span class="callsign-rank" id="rank-display">#340</span>
+            LOADING...
+        </div>
+
+        <div class="options-grid" id="options-grid"></div>
+    </div>
+
+    <div id="result-screen" class="fade-in">
+        <h1 style="font-size: 1.5rem; margin-bottom: 0;">RESULT</h1>
+        <div class="score-display" id="final-score">0</div>
+        <h2 id="result-message" style="color: #ccc; margin-bottom: 20px; font-size: 1rem;">-</h2>
+        
+        <div style="width: 100%; text-align: left; margin-bottom: 5px; color: #666; font-size: 0.8rem;">HISTORY:</div>
+        <div class="history-container" id="history-list"></div>
+
+        <button class="btn-primary" onclick="startGame()">RETRY</button>
+    </div>
+
+    <div class="source-credit">
+        Data: Club Log Most Wanted & ARRL
+    </div>
+
+    <script>
+        // Full list of 340 entities sorted from most common (Rank 340) to rarest (Rank 1)
+        
+        const rawData = [
+            // === LEVEL 1 (Rank 307-340) - 34 Entities ===
+            {r:340, p:"K", e:"United States of America"},
+            {r:339, p:"I", e:"Italy"},
+            {r:338, p:"DL", e:"Federal Republic of Germany"},
+            {r:337, p:"UA", e:"European Russia"},
+            {r:336, p:"F", e:"France"},
+            {r:335, p:"EA", e:"Spain"},
+            {r:334, p:"SP", e:"Poland"},
+            {r:333, p:"G", e:"England"},
+            {r:332, p:"UR", e:"Ukraine"},
+            {r:331, p:"HA", e:"Hungary"},
+            {r:330, p:"ON", e:"Belgium"},
+            {r:329, p:"S5", e:"Slovenia"},
+            {r:328, p:"PA", e:"Netherlands"},
+            {r:327, p:"OK", e:"Czech Republic"},
+            {r:326, p:"VE", e:"Canada"},
+            {r:325, p:"9A", e:"Croatia"},
+            {r:324, p:"OH", e:"Finland"},
+            {r:323, p:"UA0", e:"Asiatic Russia"},
+            {r:322, p:"OE", e:"Austria"},
+            {r:321, p:"SM", e:"Sweden"},
+            {r:320, p:"LZ", e:"Bulgaria"},
+            {r:319, p:"JA", e:"Japan"},
+            {r:318, p:"HB", e:"Switzerland"},
+            {r:317, p:"YO", e:"Romania"},
+            {r:316, p:"SV", e:"Greece"},
+            {r:315, p:"PY", e:"Brazil"},
+            {r:314, p:"OM", e:"Slovak Republic"},
+            {r:313, p:"OZ", e:"Denmark"},
+            {r:312, p:"YT", e:"Serbia"},
+            {r:311, p:"LY", e:"Lithuania"},
+            {r:310, p:"CT", e:"Portugal"},
+            {r:309, p:"LA", e:"Norway"},
+            {r:308, p:"EA8", e:"Canary Islands"},
+            {r:307, p:"GM", e:"Scotland"},
+
+            // === LEVEL 2 (Rank 273-306) - 34 Entities ===
+            {r:306, p:"EU", e:"Belarus"},
+            {r:305, p:"E7", e:"Bosnia and Herzegovina"},
+            {r:304, p:"EI", e:"Ireland"},
+            {r:303, p:"ES", e:"Estonia"},
+            {r:302, p:"VK", e:"Australia"},
+            {r:301, p:"GW", e:"Wales"},
+            {r:300, p:"LU", e:"Argentina"},
+            {r:299, p:"4X", e:"Israel"},
+            {r:298, p:"GI", e:"Northern Ireland"},
+            {r:297, p:"YL", e:"Latvia"},
+            {r:296, p:"KP4", e:"Puerto Rico"},
+            {r:295, p:"UN", e:"Kazakhstan"},
+            {r:294, p:"IS0", e:"Sardinia"},
+            {r:293, p:"YB", e:"Indonesia"},
+            {r:292, p:"EA6", e:"Balearic Islands"},
+            {r:291, p:"TA", e:"Turkey"},
+            {r:290, p:"CT3", e:"Madeira Islands"},
+            {r:289, p:"CU", e:"Azores"},
+            {r:288, p:"LX", e:"Luxembourg"},
+            {r:287, p:"ZS", e:"Republic of South Africa"},
+            {r:286, p:"BY", e:"China"},
+            {r:285, p:"5B", e:"Cyprus"},
+            {r:284, p:"ZL", e:"New Zealand"},
+            {r:283, p:"CO", e:"Cuba"},
+            {r:282, p:"YV", e:"Venezuela"},
+            {r:281, p:"CE", e:"Chile"},
+            {r:280, p:"ER", e:"Moldova"},
+            {r:279, p:"CX", e:"Uruguay"},
+            {r:278, p:"Z3", e:"North Macedonia"},
+            {r:277, p:"UA2", e:"Kaliningrad"},
+            {r:276, p:"HK", e:"Colombia"},
+            {r:275, p:"XE", e:"Mexico"},
+            {r:274, p:"HL", e:"Republic of Korea"},
+            {r:273, p:"SV9", e:"Crete"},
+
+            // === LEVEL 3 (Rank 239-272) - 34 Entities ===
+            {r:272, p:"TF", e:"Iceland"},
+            {r:271, p:"HI", e:"Dominican Republic"},
+            {r:270, p:"KL7", e:"Alaska"},
+            {r:269, p:"9K", e:"Kuwait"},
+            {r:268, p:"A6", e:"United Arab Emirates"},
+            {r:267, p:"HS", e:"Thailand"},
+            {r:266, p:"HC", e:"Ecuador"},
+            {r:265, p:"KH6", e:"Hawaii"},
+            {r:264, p:"EA9", e:"Ceuta & Melilla"},
+            {r:263, p:"A4", e:"Oman"},
+            {r:262, p:"HZ", e:"Saudi Arabia"},
+            {r:261, p:"CN", e:"Morocco"},
+            {r:260, p:"VU", e:"India"},
+            {r:259, p:"KP2", e:"US Virgin Islands"},
+            {r:258, p:"9H", e:"Malta"},
+            {r:257, p:"TI", e:"Costa Rica"},
+            {r:256, p:"OD", e:"Lebanon"},
+            {r:255, p:"4L", e:"Georgia"},
+            {r:254, p:"SV5", e:"Dodecanese"},
+            {r:253, p:"V3", e:"Belize"},
+            {r:252, p:"GJ", e:"Jersey"},
+            {r:251, p:"TK", e:"Corsica"},
+            {r:250, p:"GD", e:"Isle of Man"},
+            {r:249, p:"9Y", e:"Trinidad & Tobago"},
+            {r:248, p:"HP", e:"Panama"},
+            {r:247, p:"4O", e:"Montenegro"},
+            {r:246, p:"8P", e:"Barbados"},
+            {r:245, p:"A7", e:"Qatar"},
+            {r:244, p:"BU", e:"Taiwan"},
+            {r:243, p:"DU", e:"Philippines"},
+            {r:242, p:"P4", e:"Aruba"},
+            {r:241, p:"GU", e:"Guernsey"},
+            {r:240, p:"VR", e:"Hong Kong"},
+            {r:239, p:"FG", e:"Guadeloupe"},
+
+            // === LEVEL 4 (Rank 205-238) - 34 Entities ===
+            {r:238, p:"PJ2", e:"Curacao"},
+            {r:237, p:"FM", e:"Martinique"},
+            {r:236, p:"7X", e:"Algeria"},
+            {r:235, p:"FK", e:"New Caledonia"},
+            {r:234, p:"OH0", e:"Aland Islands"},
+            {r:233, p:"ZP", e:"Paraguay"},
+            {r:232, p:"J6", e:"Saint Lucia"},
+            {r:231, p:"EK", e:"Armenia"},
+            {r:230, p:"PZ", e:"Suriname"},
+            {r:229, p:"PJ4", e:"Bonaire"},
+            {r:228, p:"5Z", e:"Kenya"},
+            {r:227, p:"4J", e:"Azerbaijan"},
+            {r:226, p:"V5", e:"Namibia"},
+            {r:225, p:"ZF", e:"Cayman Islands"},
+            {r:224, p:"OA", e:"Peru"},
+            {r:223, p:"UJ", e:"Uzbekistan"},
+            {r:222, p:"9M2", e:"West Malaysia"},
+            {r:221, p:"FR", e:"Reunion Island"},
+            {r:220, p:"HB0", e:"Liechtenstein"},
+            {r:219, p:"JT", e:"Mongolia"},
+            {r:218, p:"EX", e:"Kyrgyzstan"},
+            {r:217, p:"T7", e:"San Marino"},
+            {r:216, p:"C31", e:"Andorra"},
+            {r:215, p:"ZA", e:"Albania"},
+            {r:214, p:"ZB2", e:"Gibraltar"},
+            {r:213, p:"D2", e:"Angola"},
+            {r:212, p:"3D2", e:"Fiji"},
+            {r:211, p:"D4", e:"Cape Verde"},
+            {r:210, p:"7Q", e:"Malawi"},
+            {r:209, p:"A9", e:"Bahrain"},
+            {r:208, p:"OX", e:"Greenland"},
+            {r:207, p:"6Y", e:"Jamaica"},
+            {r:206, p:"OY", e:"Faroe Islands"},
+            {r:205, p:"JY", e:"Jordan"},
+
+            // === LEVEL 5 (Rank 171-204) - 34 Entities ===
+            {r:204, p:"ZD7", e:"Saint Helena"},
+            {r:203, p:"J7", e:"Dominica"},
+            {r:202, p:"3W", e:"Vietnam"},
+            {r:201, p:"HR", e:"Honduras"},
+            {r:200, p:"CE9", e:"Antarctica"},
+            {r:199, p:"FY", e:"French Guiana"},
+            {r:198, p:"VP8", e:"Falkland Islands"},
+            {r:197, p:"9M6", e:"East Malaysia"},
+            {r:196, p:"KH2", e:"Guam"},
+            {r:195, p:"9V", e:"Singapore"},
+            {r:194, p:"TG", e:"Guatemala"},
+            {r:193, p:"4S", e:"Sri Lanka"},
+            {r:192, p:"3B8", e:"Mauritius"},
+            {r:191, p:"VP2E", e:"Anguilla"},
+            {r:190, p:"V2", e:"Antigua & Barbuda"},
+            {r:189, p:"5W", e:"Samoa"},
+            {r:188, p:"V4", e:"Saint Kitts & Nevis"},
+            {r:187, p:"CP", e:"Bolivia"},
+            {r:186, p:"JW", e:"Svalbard"},
+            {r:185, p:"J8", e:"Saint Vincent"},
+            {r:184, p:"EY", e:"Tajikistan"},
+            {r:183, p:"C6", e:"Bahamas"},
+            {r:182, p:"HH", e:"Haiti"},
+            {r:181, p:"TR", e:"Gabon"},
+            {r:180, p:"5T", e:"Mauritania"},
+            {r:179, p:"AP", e:"Pakistan"},
+            {r:178, p:"9G", e:"Ghana"},
+            {r:177, p:"VP5", e:"Turks & Caicos Islands"},
+            {r:176, p:"YS", e:"El Salvador"},
+            {r:175, p:"S0", e:"Western Sahara"},
+            {r:174, p:"3A", e:"Monaco"},
+            {r:173, p:"S7", e:"Seychelles"},
+            {r:172, p:"9J", e:"Zambia"},
+            {r:171, p:"SU", e:"Egypt"},
+
+            // === LEVEL 6 (Rank 137-170) - 34 Entities ===
+            {r:170, p:"FS", e:"Saint Martin"},
+            {r:169, p:"YN", e:"Nicaragua"},
+            {r:168, p:"VP9", e:"Bermuda"},
+            {r:167, p:"C5", e:"The Gambia"},
+            {r:166, p:"3B9", e:"Rodriguez Island"},
+            {r:165, p:"5H", e:"Tanzania"},
+            {r:164, p:"6W", e:"Senegal"},
+            {r:163, p:"PJ5", e:"Saba & St Eustatius"},
+            {r:162, p:"5R", e:"Madagascar"},
+            {r:161, p:"KH0", e:"Mariana Islands"},
+            {r:160, p:"TY", e:"Benin"},
+            {r:159, p:"FO", e:"French Polynesia"},
+            {r:158, p:"VK9N", e:"Norfolk Island"},
+            {r:157, p:"3V", e:"Tunisia"},
+            {r:156, p:"Z6", e:"Republic of Kosovo"},
+            {r:155, p:"VP2M", e:"Montserrat"},
+            {r:154, p:"J3", e:"Grenada"},
+            {r:153, p:"9X", e:"Rwanda"},
+            {r:152, p:"8Q", e:"Maldives"},
+            {r:151, p:"PJ7", e:"Sint Maarten"},
+            {r:150, p:"EP", e:"Iran"},
+            {r:149, p:"E5/S", e:"South Cook Islands"},
+            {r:148, p:"EL", e:"Liberia"},
+            {r:147, p:"3DA", e:"Kingdom of Eswatini"},
+            {r:146, p:"9N", e:"Nepal"},
+            {r:145, p:"V8", e:"Brunei"},
+            {r:144, p:"XW", e:"Laos"},
+            {r:143, p:"A2", e:"Botswana"},
+            {r:142, p:"OJ0", e:"Market Reef"},
+            {r:141, p:"HC8", e:"Galapagos Islands"},
+            {r:140, p:"VP2V", e:"British Virgin Islands"},
+            {r:139, p:"PY0F", e:"Fernando de Noronha"},
+            {r:138, p:"HK0S", e:"San Andres Island"},
+            {r:137, p:"5N", e:"Nigeria"},
+
+            // === LEVEL 7 (Rank 103-136) - 34 Entities ===
+            {r:136, p:"TZ", e:"Mali"},
+            {r:135, p:"5X", e:"Uganda"},
+            {r:134, p:"ZC4", e:"UK Bases on Cyprus"},
+            {r:133, p:"XU", e:"Cambodia"},
+            {r:132, p:"Z2", e:"Zimbabwe"},
+            {r:131, p:"XT", e:"Burkina Faso"},
+            {r:130, p:"T32", e:"Eastern Kiribati"},
+            {r:129, p:"JD/O", e:"Ogasawara"},
+            {r:128, p:"T8", e:"Palau"},
+            {r:127, p:"YI", e:"Iraq"},
+            {r:126, p:"FP", e:"Saint Pierre & Miquelon"},
+            {r:125, p:"3C", e:"Equatorial Guinea"},
+            {r:124, p:"FJ", e:"Saint Barthelemy"},
+            {r:123, p:"S9", e:"Sao Tome & Principe"},
+            {r:122, p:"5V7", e:"Togo"},
+            {r:121, p:"TJ", e:"Cameroon"},
+            {r:120, p:"YA", e:"Afghanistan"},
+            {r:119, p:"4W", e:"Timor-Leste"},
+            {r:118, p:"C21", e:"Nauru"},
+            {r:117, p:"P2", e:"Papua New Guinea"},
+            {r:116, p:"V7", e:"Marshall Islands"},
+            {r:115, p:"CE0Y", e:"Easter Island"},
+            {r:114, p:"7P", e:"Lesotho"},
+            {r:113, p:"E6", e:"Niue"},
+            {r:112, p:"8R", e:"Guyana"},
+            {r:111, p:"T30", e:"Western Kiribati"},
+            {r:110, p:"ZD8", e:"Ascension Island"},
+            {r:109, p:"C9", e:"Mozambique"},
+            {r:108, p:"D6", e:"Comoros"},
+            {r:107, p:"YJ", e:"Vanuatu"},
+            {r:106, p:"FH", e:"Mayotte"},
+            {r:105, p:"TU", e:"Cote d'Ivoire"},
+            {r:104, p:"4U1ITU", e:"ITU HQ"},
+            {r:103, p:"A3", e:"Tonga"},
+
+            // === LEVEL 8 (Rank 69-102) - 34 Entities ===
+            {r:102, p:"ST", e:"Sudan"},
+            {r:101, p:"V6", e:"Micronesia"},
+            {r:100, p:"9L", e:"Sierra Leone"},
+            {r:99, p:"J2", e:"Djibouti"},
+            {r:98, p:"E4", e:"Palestine"},
+            {r:97, p:"4U1UN", e:"United Nations HQ"},
+            {r:96, p:"ET", e:"Ethiopia"},
+            {r:95, p:"FW", e:"Wallis & Futuna Islands"},
+            {r:94, p:"9Q", e:"Dem. Rep. of the Congo"},
+            {r:93, p:"S2", e:"Bangladesh"},
+            {r:92, p:"A5", e:"Bhutan"},
+            {r:91, p:"TL", e:"Central African Republic"},
+            {r:90, p:"3D2/R", e:"Rotuma"},
+            {r:89, p:"VK9C", e:"Cocos (Keeling) Islands"},
+            {r:88, p:"J5", e:"Guinea-Bissau"},
+            {r:87, p:"T2", e:"Tuvalu"},
+            {r:86, p:"KG4", e:"Guantanamo Bay"},
+            {r:85, p:"ZL7", e:"Chatham Island"},
+            {r:84, p:"KH8", e:"American Samoa"},
+            {r:83, p:"H4", e:"Solomon Islands"},
+            {r:82, p:"3XA", e:"Guinea"},
+            {r:81, p:"HV", e:"Vatican"},
+            {r:80, p:"VK9X", e:"Christmas Island"},
+            {r:79, p:"TT", e:"Chad"},
+            {r:78, p:"XX9", e:"Macao"},
+            {r:77, p:"FO/A", e:"Austral Islands"},
+            {r:76, p:"TN", e:"Republic of the Congo"},
+            {r:75, p:"9U", e:"Burundi"},
+            {r:74, p:"5U", e:"Niger"},
+            {r:73, p:"Z8", e:"Republic of South Sudan"},
+            {r:72, p:"1A0", e:"Sov. Mil. Order of Malta"},
+            {r:71, p:"E5/N", e:"North Cook Islands"},
+            {r:70, p:"VP6", e:"Pitcairn Island"},
+            {r:69, p:"5A", e:"Libya"},
+
+            // === LEVEL 9 (Rank 35-68) - 34 Entities ===
+            {r:68, p:"CY9", e:"Saint Paul Island"},
+            {r:67, p:"VP8", e:"South Shetland Islands"},
+            {r:66, p:"VK9L", e:"Lord Howe Island"},
+            {r:65, p:"CE0Z", e:"Juan Fernandez Islands"},
+            {r:64, p:"VU4", e:"Andaman & Nicobar Islands"},
+            {r:63, p:"FO/M", e:"Marquesas Islands"},
+            {r:62, p:"VU7", e:"Lakshadweep Islands"},
+            {r:61, p:"7O", e:"Yemen"},
+            {r:60, p:"3B7", e:"Agalega & St Brandon Islands"},
+            {r:59, p:"CY0", e:"Sable Island"},
+            {r:58, p:"3D2/C", e:"Conway Reef"},
+            {r:57, p:"ZD9", e:"Tristan da Cunha & Gough"},
+            {r:56, p:"JX", e:"Jan Mayen"},
+            {r:55, p:"T5", e:"Somalia"},
+            {r:54, p:"VP6/D", e:"Ducie Island"},
+            {r:53, p:"VQ9", e:"Chagos Islands"},
+            {r:52, p:"FO/C", e:"Clipperton Island"},
+            {r:51, p:"KH8/S", e:"Swains Island"},
+            {r:50, p:"E3", e:"Eritrea"},
+            {r:49, p:"H40", e:"Temotu Province"},
+            {r:48, p:"T33", e:"Banaba Island"},
+            {r:47, p:"T31", e:"Central Kiribati"},
+            {r:46, p:"KH5", e:"Palmyra & Jarvis Islands"},
+            {r:45, p:"R1F", e:"Franz Josef Land"},
+            {r:44, p:"1S", e:"Spratly Islands"},
+            {r:43, p:"3C0", e:"Annobon"},
+            {r:42, p:"ZK3", e:"Tokelau Islands"},
+            {r:41, p:"XZ", e:"Myanmar"},
+            {r:40, p:"VP8", e:"South Orkney Islands"},
+            {r:39, p:"KH9", e:"Wake Island"},
+            {r:38, p:"FT5Z", e:"Amsterdam & St Paul Is."},
+            {r:37, p:"VK9W", e:"Willis Island"},
+            {r:36, p:"FT/G", e:"Glorioso Island"},
+            {r:35, p:"TI9", e:"Cocos Island"},
+
+            // === LEVEL 10 (Rank 1-34) - 34 Entities (HARDEST) ===
+            {r:34, p:"KP1", e:"Navassa Island"},
+            {r:33, p:"JD/M", e:"Minami Torishima"},
+            {r:32, p:"PY0T", e:"Trindade & Martim Vaz Is."},
+            {r:31, p:"SV/A", e:"Mount Athos"},
+            {r:30, p:"HK0/M", e:"Malpelo Island"},
+            {r:29, p:"FT/J", e:"Juan de Nova, Europa"},
+            {r:28, p:"VK9M", e:"Mellish Reef"},
+            {r:27, p:"FT5/W", e:"Crozet Island"},
+            {r:26, p:"ZS8", e:"Prince Edward & Marion Is."},
+            {r:25, p:"XF4", e:"Revillagigedo"},
+            {r:24, p:"KH1", e:"Baker Howland Islands"},
+            {r:23, p:"VP0G", e:"South Georgia Island"},
+            {r:22, p:"YK", e:"Syria"},
+            {r:21, p:"ZL8", e:"Kermadec Island"},
+            {r:20, p:"EZ", e:"Turkmenistan"},
+            {r:19, p:"FT/T", e:"Tromelin Island"},
+            {r:18, p:"VK0H", e:"Heard Island"},
+            {r:17, p:"FK/C", e:"Chesterfield Islands"},
+            {r:16, p:"ZL9", e:"NZ Subantarctic Islands"},
+            {r:15, p:"VP0S", e:"South Sandwich Islands"},
+            {r:14, p:"KP5", e:"Desecheo Island"},
+            {r:13, p:"PY0S", e:"Saint Peter and Paul Rocks"},
+            {r:12, p:"KH4", e:"Midway Island"},
+            {r:11, p:"VK0M", e:"Macquarie Island"},
+            {r:10, p:"3Y/B", e:"Bouvet Island"},
+            {r:9, p:"YV0", e:"Aves Island"},
+            {r:8, p:"FT5/X", e:"Kerguelen Island"},
+            {r:7, p:"3Y/P", e:"Peter 1 Island"},
+            {r:6, p:"KH3", e:"Johnston Island"},
+            {r:5, p:"KH7K", e:"Kure Island"},
+            {r:4, p:"BV9P", e:"Pratas Island"},
+            {r:3, p:"CE0X", e:"San Felix Islands"},
+            {r:2, p:"BS7H", e:"Scarborough Reef"},
+            {r:1, p:"P5", e:"DPRK (North Korea)"}
+        ];
+
+        const itemsPerLevel = 34;
+        const maxLevels = 10;
+        
+        // State variables
+        let currentLevel = 1;
+        let score = 0;
+        let levelQuestions = [];
+        let currentQuestionIndex = 0;
+        let gameHistory = [];
+        
+        // DOM Elements
+        const startScreen = document.getElementById('start-screen');
+        const gameContainer = document.getElementById('game-container');
+        const resultScreen = document.getElementById('result-screen');
+        const levelText = document.getElementById('level-text');
+        const scoreText = document.getElementById('score-text');
+        const progressBar = document.getElementById('progress-bar');
+        const callsignDisplay = document.getElementById('callsign-display');
+        const rankDisplay = document.getElementById('rank-display');
+        const optionsGrid = document.getElementById('options-grid');
+        const finalScore = document.getElementById('final-score');
+        const resultMessage = document.getElementById('result-message');
+        const historyList = document.getElementById('history-list');
+
+        function generateSuffix() {
+            const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            const len = Math.random() > 0.8 ? 3 : 2;
+            let s = "";
+            for(let i=0; i<len; i++) s += chars.charAt(Math.floor(Math.random() * chars.length));
+            return s;
+        }
+
+        function constructCallsign(item) {
+            let prefix = item.p;
+            
+            // Exceptions for special fixed callsigns
+            if (prefix === "BS7H") return "BS7H";
+
+            // Logic: ensure there is a digit at the end of the prefix
+            if (/\d$/.test(prefix)) {
+                return prefix + generateSuffix();
+            } else {
+                // Check for portable prefixes like 3Y/B
+                if (prefix.includes('/')) {
+                     return prefix + Math.floor(Math.random() * 10) + generateSuffix();
+                }
+                // Standard case: 7P -> 7P1ABC
+                return prefix + Math.floor(Math.random() * 10) + generateSuffix();
+            }
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+        
+        function getLevelData(level) {
+            const startIndex = (level - 1) * itemsPerLevel;
+            const endIndex = startIndex + itemsPerLevel;
+            return rawData.slice(startIndex, endIndex);
+        }
+
+        function startGame() {
+            // Listener for Spacebar start
+            document.addEventListener('keydown', function(event) {
+                if (event.code === 'Space' && startScreen.style.display !== 'none') {
+                    initGame();
+                }
+            }, { once: true });
+            
+            initGame();
+        }
+        
+        function initGame() {
+            currentLevel = 1;
+            score = 0;
+            gameHistory = [];
+            startScreen.style.display = 'none';
+            resultScreen.style.display = 'none';
+            gameContainer.style.display = 'flex';
+            startLevel();
+        }
+
+        function startLevel() {
+            if (currentLevel > maxLevels) { endGame(); return; }
+
+            // Pick 3 random questions for this level
+            const fullLevelData = getLevelData(currentLevel);
+            levelQuestions = shuffleArray([...fullLevelData]).slice(0, 3); 
+            currentQuestionIndex = 0;
+            
+            updateUI();
+            loadQuestion();
+        }
+        
+        function updateUI() {
+            // Calculate rank range for display
+            const startRank = 340 - ((currentLevel-1) * 34);
+            const endRank = startRank - 33;
+            levelText.textContent = `LEVEL ${currentLevel} (RANK ${startRank}-${Math.max(1, endRank)})`;
+            scoreText.textContent = `SCORE: ${score}`;
+        }
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= levelQuestions.length) {
+                currentLevel++;
+                startLevel();
+                return;
+            }
+            
+            // Progress bar calculation (Overall game progress)
+            // Total questions = 10 levels * 3 questions = 30
+            const totalQs = maxLevels * 3;
+            const doneQs = ((currentLevel - 1) * 3) + currentQuestionIndex;
+            progressBar.style.width = `${(doneQs / totalQs) * 100}%`;
+
+            const questionItem = levelQuestions[currentQuestionIndex];
+            const displayCall = constructCallsign(questionItem);
+            
+            callsignDisplay.innerHTML = `<span class="callsign-rank">#${questionItem.r}</span>${displayCall}`;
+            callsignDisplay.classList.remove('shake');
+
+            // --- UPDATED DISTRACTOR LOGIC: GLOBAL POOL + SORTED NEIGHBORS ---
+            
+            // 1. Use the ENTIRE database for distractor candidates
+            const allData = rawData; 
+            
+            // 2. Sort all entities alphabetically by Prefix (p) to find "neighbors"
+            const sortedByPrefix = [...allData].sort((a, b) => a.p.localeCompare(b.p));
+            
+            // 3. Find the index of the correct answer in this globally sorted list
+            const correctIndex = sortedByPrefix.findIndex(item => item.e === questionItem.e);
+            
+            // 4. Select neighbors (e.g., 10 before and 10 after to allow for some randomness within similar prefixes)
+            let candidates = [];
+            const windowSize = 10; 
+            
+            for (let i = 1; i <= windowSize; i++) {
+                if (correctIndex - i >= 0) {
+                    candidates.push(sortedByPrefix[correctIndex - i].e);
+                }
+                if (correctIndex + i < sortedByPrefix.length) {
+                    candidates.push(sortedByPrefix[correctIndex + i].e);
+                }
+            }
+            
+            // Fallback: if near edge of list and not enough candidates, fill with randoms
+            if (candidates.length < 3) {
+                 let leftovers = allData.filter(i => i.e !== questionItem.e && !candidates.includes(i.e));
+                 candidates = candidates.concat(leftovers);
+            }
+
+            // 5. Pick 3 unique wrong answers from these similar candidates
+            let wrongAnswers = [];
+            while (wrongAnswers.length < 3 && candidates.length > 0) {
+                const randomIndex = Math.floor(Math.random() * candidates.length);
+                const selected = candidates[randomIndex];
+                
+                if (!wrongAnswers.includes(selected)) {
+                    wrongAnswers.push(selected);
+                }
+                candidates.splice(randomIndex, 1);
+            }
+            // --- END UPDATED LOGIC ---
+
+            let answers = [questionItem.e, ...wrongAnswers];
+            answers = shuffleArray(answers);
+            optionsGrid.innerHTML = '';
+
+            answers.forEach(answer => {
+                const btn = document.createElement('button');
+                btn.textContent = answer;
+                btn.onclick = () => handleAnswer(btn, answer, questionItem.e, displayCall, questionItem.r);
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(btn, selected, correct, callsign, rank) {
+            const buttons = optionsGrid.querySelectorAll('button');
+            buttons.forEach(b => b.style.pointerEvents = 'none');
+            
+            let isCorrect = (selected === correct);
+            let nextDelay = 800;
+
+            if (isCorrect) {
+                btn.classList.add('correct');
+                score++;
+            } else {
+                btn.classList.add('wrong');
+                buttons.forEach(b => {
+                    if (b.textContent === correct) b.classList.add('correct');
+                });
+                callsignDisplay.classList.add('shake');
+                nextDelay = 2000;
+            }
+            
+            gameHistory.push({
+                call: callsign,
+                selected: selected,
+                correct: correct,
+                isOk: isCorrect,
+                rank: rank
+            });
+
+            scoreText.textContent = `SCORE: ${score}`;
+            
+            currentQuestionIndex++;
+            setTimeout(loadQuestion, nextDelay);
+        }
+
+        function endGame() {
+            gameContainer.style.display = 'none';
+            resultScreen.style.display = 'flex';
+            
+            // Calculate max score
+            const maxScore = maxLevels * 3;
+            
+            // Update final score display to show obtained/total
+            finalScore.textContent = `${score} / ${maxScore}`;
+            
+            let msg = "";
+            let color = "#888";
+
+            if (score === maxScore) {
+                msg = "PERFECT! YOU ARE A DXCC MASTER!";
+                color = "var(--success)";
+            } else if (score >= maxScore * 0.8) {
+                msg = "VERY GOOD SCORE!";
+                color = "var(--primary)";
+            } else if (score >= maxScore * 0.5) {
+                msg = "NOT BAD, BUT ROOM FOR IMPROVEMENT.";
+                color = "#ccc";
+            } else {
+                msg = "YOU NEED MORE PRACTICE.";
+                color = "var(--error)";
+            }
+
+            resultMessage.textContent = msg;
+            resultMessage.style.color = color;
+
+            historyList.innerHTML = '';
+            gameHistory.forEach(item => {
+                const div = document.createElement('div');
+                div.className = `history-item ${item.isOk ? 'item-ok' : 'item-bad'}`;
+                
+                let infoHtml = item.isOk 
+                    ? `<span class="h-correct-val">${item.correct}</span>`
+                    : `<span class="h-wrong-val">${item.selected}</span> <span class="h-correct-val">${item.correct}</span>`;
+
+                div.innerHTML = `
+                    <div class="h-call"><span class="h-rank">#${item.rank}</span>${item.call}</div>
+                    <div class="h-info">${infoHtml}</div>
+                `;
+                historyList.appendChild(div);
+            });
+        }
+    </script>
+</body>
+</html>
