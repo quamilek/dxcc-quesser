@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DXCC Guesser - Ham Radio Country Quiz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .score-item {
+            text-align: center;
+        }
+
+        .score-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .score-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .quiz-area {
+            margin-bottom: 30px;
+        }
+
+        .question {
+            background: #f9f9f9;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .prefix {
+            font-size: 3em;
+            font-weight: bold;
+            color: #764ba2;
+            margin-bottom: 15px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .question-text {
+            font-size: 1.2em;
+            color: #333;
+        }
+
+        .answer-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            transition: border-color 0.3s;
+        }
+
+        .answer-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #d0d0d0;
+            transform: translateY(-2px);
+        }
+
+        .feedback {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 1.1em;
+            font-weight: bold;
+            display: none;
+        }
+
+        .feedback.correct {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+        }
+
+        .feedback.incorrect {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f5c6cb;
+        }
+
+        .feedback.show {
+            display: block;
+        }
+
+        .start-screen {
+            text-align: center;
+        }
+
+        .start-screen h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .start-screen p {
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            font-size: 1.1em;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 50px;
+            font-size: 1.3em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .prefix {
+                font-size: 2.5em;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📻 DXCC Guesser</h1>
+        <p class="subtitle">Test your ham radio knowledge!</p>
+
+        <div id="startScreen" class="start-screen">
+            <h2>Welcome to DXCC Guesser!</h2>
+            <p>Test your knowledge of DXCC entities (countries and territories in amateur radio). You'll be shown call sign prefixes, and your job is to guess the corresponding country or territory.</p>
+            <p>Good luck, 73! 📡</p>
+            <button class="btn-start" onclick="startQuiz()">Start Quiz</button>
+        </div>
+
+        <div id="quizScreen" class="hidden">
+            <div class="score-board">
+                <div class="score-item">
+                    <div class="score-label">Score</div>
+                    <div class="score-value" id="score">0</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-label">Question</div>
+                    <div class="score-value" id="questionNum">1/10</div>
+                </div>
+            </div>
+
+            <div class="quiz-area">
+                <div class="question">
+                    <div class="prefix" id="prefix">K</div>
+                    <div class="question-text">What country uses this prefix?</div>
+                </div>
+
+                <input type="text" 
+                       class="answer-input" 
+                       id="answerInput" 
+                       placeholder="Enter country name..."
+                       onkeypress="handleKeyPress(event)">
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="checkAnswer()">Submit</button>
+                    <button class="btn-secondary" onclick="skipQuestion()">Skip</button>
+                </div>
+
+                <div class="feedback" id="feedback"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DXCC entities database
+        const dxccEntities = [
+            { prefix: 'K', country: 'United States' },
+            { prefix: 'W', country: 'United States' },
+            { prefix: 'G', country: 'England' },
+            { prefix: 'DL', country: 'Germany' },
+            { prefix: 'F', country: 'France' },
+            { prefix: 'JA', country: 'Japan' },
+            { prefix: 'VK', country: 'Australia' },
+            { prefix: 'ZL', country: 'New Zealand' },
+            { prefix: 'OH', country: 'Finland' },
+            { prefix: 'SM', country: 'Sweden' },
+            { prefix: 'LA', country: 'Norway' },
+            { prefix: 'SP', country: 'Poland' },
+            { prefix: 'I', country: 'Italy' },
+            { prefix: 'EA', country: 'Spain' },
+            { prefix: 'CT', country: 'Portugal' },
+            { prefix: 'ON', country: 'Belgium' },
+            { prefix: 'PA', country: 'Netherlands' },
+            { prefix: 'HB', country: 'Switzerland' },
+            { prefix: 'OE', country: 'Austria' },
+            { prefix: 'OK', country: 'Czech Republic' },
+            { prefix: 'HA', country: 'Hungary' },
+            { prefix: 'YU', country: 'Yugoslavia' },
+            { prefix: 'LZ', country: 'Bulgaria' },
+            { prefix: 'YO', country: 'Romania' },
+            { prefix: 'SV', country: 'Greece' },
+            { prefix: 'VE', country: 'Canada' },
+            { prefix: 'XE', country: 'Mexico' },
+            { prefix: 'PY', country: 'Brazil' },
+            { prefix: 'LU', country: 'Argentina' },
+            { prefix: 'CE', country: 'Chile' },
+            { prefix: 'ZS', country: 'South Africa' },
+            { prefix: 'VU', country: 'India' },
+            { prefix: 'BY', country: 'China' },
+            { prefix: 'HL', country: 'South Korea' },
+            { prefix: 'UA', country: 'Russia' },
+            { prefix: 'UK', country: 'Uzbekistan' },
+            { prefix: 'UR', country: 'Ukraine' },
+            { prefix: 'YL', country: 'Latvia' },
+            { prefix: 'ES', country: 'Estonia' },
+            { prefix: 'LY', country: 'Lithuania' }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let currentEntity = null;
+        let quizEntities = [];
+
+        function startQuiz() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('quizScreen').classList.remove('hidden');
+            
+            // Select 10 random entities for the quiz
+            quizEntities = shuffleArray([...dxccEntities]).slice(0, 10);
+            currentQuestion = 0;
+            score = 0;
+            
+            updateScoreBoard();
+            loadQuestion();
+        }
+
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function loadQuestion() {
+            if (currentQuestion >= quizEntities.length) {
+                endQuiz();
+                return;
+            }
+
+            currentEntity = quizEntities[currentQuestion];
+            document.getElementById('prefix').textContent = currentEntity.prefix;
+            document.getElementById('answerInput').value = '';
+            document.getElementById('feedback').classList.remove('show', 'correct', 'incorrect');
+            document.getElementById('answerInput').focus();
+        }
+
+        function checkAnswer() {
+            const userAnswer = document.getElementById('answerInput').value.trim().toLowerCase();
+            const correctAnswer = currentEntity.country.toLowerCase();
+            const feedback = document.getElementById('feedback');
+
+            if (userAnswer === '') {
+                return;
+            }
+
+            if (userAnswer === correctAnswer) {
+                score++;
+                feedback.textContent = `✓ Correct! ${currentEntity.prefix} is ${currentEntity.country}`;
+                feedback.classList.add('correct');
+            } else {
+                feedback.textContent = `✗ Incorrect. ${currentEntity.prefix} is ${currentEntity.country}`;
+                feedback.classList.add('incorrect');
+            }
+
+            feedback.classList.add('show');
+            updateScoreBoard();
+
+            setTimeout(() => {
+                currentQuestion++;
+                loadQuestion();
+            }, 2000);
+        }
+
+        function skipQuestion() {
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = `Skipped. ${currentEntity.prefix} is ${currentEntity.country}`;
+            feedback.classList.add('incorrect');
+            feedback.classList.add('show');
+
+            setTimeout(() => {
+                currentQuestion++;
+                loadQuestion();
+            }, 2000);
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                checkAnswer();
+            }
+        }
+
+        function updateScoreBoard() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('questionNum').textContent = `${currentQuestion + 1}/${quizEntities.length}`;
+        }
+
+        function endQuiz() {
+            const percentage = (score / quizEntities.length) * 100;
+            let message = '';
+
+            if (percentage === 100) {
+                message = '🏆 Perfect score! You\'re a DXCC master!';
+            } else if (percentage >= 80) {
+                message = '🎉 Excellent work! You know your prefixes!';
+            } else if (percentage >= 60) {
+                message = '👍 Good job! Keep practicing!';
+            } else {
+                message = '📚 Keep studying those prefixes!';
+            }
+
+            document.getElementById('quizScreen').innerHTML = `
+                <div class="start-screen">
+                    <h2>Quiz Complete!</h2>
+                    <p style="font-size: 2em; margin: 30px 0;">Score: ${score}/${quizEntities.length}</p>
+                    <p>${message}</p>
+                    <button class="btn-start" onclick="location.reload()">Try Again</button>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
